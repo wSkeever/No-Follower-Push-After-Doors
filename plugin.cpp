@@ -8,17 +8,12 @@ namespace NoFollowerPushAfterDoors {
     TESWorldSpace* g_playerWorldSpace = nullptr;
     float g_minDistance = 20.0f;
     float g_maxDistance = 10000.0f;
-    bool g_menuOpen = false;
 
     struct CellLoadedSink : public BSTEventSink<TESCellFullyLoadedEvent> {
         BSEventNotifyControl ProcessEvent(
             const TESCellFullyLoadedEvent* a_event,
             BSTEventSource<TESCellFullyLoadedEvent>*
         ) override {
-            if (!g_menuOpen) {
-                //ConsoleLog::GetSingleton()->Print("Menu is not open, skipping player position save.");
-                return BSEventNotifyControl::kContinue;
-            }
             if (g_playerCell || g_playerWorldSpace) {
                 return BSEventNotifyControl::kContinue;
             }
@@ -36,6 +31,7 @@ namespace NoFollowerPushAfterDoors {
             return BSEventNotifyControl::kContinue;
         }
     };
+    static CellLoadedSink g_cellLoadedSink;
 
     struct MenuOpenCloseSink : public BSTEventSink<MenuOpenCloseEvent> {
         BSEventNotifyControl ProcessEvent(
@@ -48,16 +44,20 @@ namespace NoFollowerPushAfterDoors {
             if (a_event->menuName != "Loading Menu") {
                 return BSEventNotifyControl::kContinue;
             }
-            if (a_event->opening) {
-                g_menuOpen = true;
-                g_playerCell = nullptr;
-                g_playerWorldSpace = nullptr;
+            auto holder = ScriptEventSourceHolder::GetSingleton();
+            if (!holder) {
                 return BSEventNotifyControl::kContinue;
             }
+            if (a_event->opening) {
+                g_playerCell = nullptr;
+                g_playerWorldSpace = nullptr;
+                holder->AddEventSink(&g_cellLoadedSink);
+                return BSEventNotifyControl::kContinue;
+            }
+            holder->RemoveEventSink(&g_cellLoadedSink);
             if (!g_playerCell && !g_playerWorldSpace) {
                 return BSEventNotifyControl::kContinue;
             }
-            g_menuOpen = false;
             auto playerRef = PlayerCharacter::GetSingleton();
             if (!playerRef) {
                 return BSEventNotifyControl::kContinue;
@@ -80,17 +80,12 @@ namespace NoFollowerPushAfterDoors {
             return BSEventNotifyControl::kContinue;
         }
     };
-
-    static CellLoadedSink g_cellLoadedSink;
     static MenuOpenCloseSink g_menuOpenCloseSink;
 
     SKSEPluginLoad(const SKSE::LoadInterface* skse) {
         SKSE::Init(skse);
         SKSE::GetMessagingInterface()->RegisterListener([](SKSE::MessagingInterface::Message* message) {
             if (message->type == SKSE::MessagingInterface::kDataLoaded) {
-                if (auto holder = ScriptEventSourceHolder::GetSingleton()) {
-                    holder->AddEventSink(&g_cellLoadedSink);
-                }
                 if (auto holder = UI::GetSingleton()) {
                     holder->AddEventSink(&g_menuOpenCloseSink);
                 }

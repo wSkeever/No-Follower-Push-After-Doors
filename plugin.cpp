@@ -6,8 +6,8 @@ namespace NoFollowerPushAfterDoors {
     NiPoint3 g_playerPosition = NiPoint3(0.0f, 0.0f, 0.0f);
     TESObjectCELL* g_playerCell = nullptr;
     TESWorldSpace* g_playerWorldSpace = nullptr;
-    float g_minDistance = 20.0f;
-    float g_maxDistance = 10000.0f;
+    const float g_minDistance = 20.0f;
+    const float g_maxDistance = 10000.0f;
 
     struct CellLoadedSink : public BSTEventSink<TESCellFullyLoadedEvent> {
         BSEventNotifyControl ProcessEvent(

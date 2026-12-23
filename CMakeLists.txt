@@ -6,7 +6,7 @@ message("Using toolchain file ${CMAKE_TOOLCHAIN_FILE}.")
 ########################################################################################################################
 project(
         NoFollowerPushAfterDoors
-        VERSION 0.1.1
+        VERSION 0.1.2
         DESCRIPTION "No Follower Push After Doors"
         LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)

@@ -20,7 +20,7 @@ namespace NoFollowerPushAfterDoors {
             if (!a_event) {
                 return BSEventNotifyControl::kContinue;
             }
-            auto playerRef = PlayerCharacter::GetSingleton();
+            const auto playerRef = PlayerCharacter::GetSingleton();
             if (!playerRef) {
                 return BSEventNotifyControl::kContinue;
             }
@@ -44,7 +44,7 @@ namespace NoFollowerPushAfterDoors {
             if (a_event->menuName != "Loading Menu") {
                 return BSEventNotifyControl::kContinue;
             }
-            auto holder = ScriptEventSourceHolder::GetSingleton();
+            const auto holder = ScriptEventSourceHolder::GetSingleton();
             if (!holder) {
                 return BSEventNotifyControl::kContinue;
             }
@@ -58,17 +58,17 @@ namespace NoFollowerPushAfterDoors {
             if (!g_playerCell && !g_playerWorldSpace) {
                 return BSEventNotifyControl::kContinue;
             }
-            auto playerRef = PlayerCharacter::GetSingleton();
+            const auto playerRef = PlayerCharacter::GetSingleton();
             if (!playerRef) {
                 return BSEventNotifyControl::kContinue;
             }
-            auto inSameCell = g_playerCell && playerRef->GetParentCell() == g_playerCell;
-            auto inSameWorldSpace = g_playerWorldSpace && playerRef->GetWorldspace() == g_playerWorldSpace;
+            const auto inSameCell = g_playerCell && playerRef->GetParentCell() == g_playerCell;
+            const auto inSameWorldSpace = g_playerWorldSpace && playerRef->GetWorldspace() == g_playerWorldSpace;
             if (!inSameCell && !inSameWorldSpace) {
                 //ConsoleLog::GetSingleton()->Print("Player is not in the same cell or worldspace.");
                 return BSEventNotifyControl::kContinue;
             }
-            auto distance = playerRef->GetPosition().GetDistance(g_playerPosition);
+            const auto distance = playerRef->GetPosition().GetDistance(g_playerPosition);
             if (distance <= g_minDistance || distance >= g_maxDistance) {
                 //ConsoleLog::GetSingleton()->Print("Player is outside the allowed distance range");
                 return BSEventNotifyControl::kContinue;
@@ -86,7 +86,7 @@ namespace NoFollowerPushAfterDoors {
         SKSE::Init(skse);
         SKSE::GetMessagingInterface()->RegisterListener([](SKSE::MessagingInterface::Message* message) {
             if (message->type == SKSE::MessagingInterface::kDataLoaded) {
-                if (auto holder = UI::GetSingleton()) {
+                if (const auto holder = UI::GetSingleton()) {
                     holder->AddEventSink(&g_menuOpenCloseSink);
                 }
             }

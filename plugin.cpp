@@ -4,6 +4,8 @@ using namespace RE;
 
 namespace NoFollowerPushAfterDoors {
     float g_activationTime = FLT_MIN;
+    int g_menuCloseCount = 0;
+    bool g_isAutoLoadDoor = false;
     NiPoint3 g_destinationPosition = NiPoint3(0.0f, 0.0f, 0.0f);
     TESObjectCELL* g_destinationCell = nullptr;
     TESWorldSpace* g_destinationWorldSpace = nullptr;
@@ -19,10 +21,10 @@ namespace NoFollowerPushAfterDoors {
             if (!a_event) {
                 return BSEventNotifyControl::kContinue;
             }
-            if (a_event->opening) {
+            if (a_event->menuName != "Loading Menu") {
                 return BSEventNotifyControl::kContinue;
             }
-            if (a_event->menuName != "Loading Menu") {
+            if (a_event->opening) {
                 return BSEventNotifyControl::kContinue;
             }
             auto calendar = Calendar::GetSingleton();
@@ -30,7 +32,6 @@ namespace NoFollowerPushAfterDoors {
                 const auto currentTime = calendar->GetCurrentGameTime();
                 const auto timescale = calendar->GetTimescale();
                 const auto timeElapsed = (currentTime - g_activationTime) * 86400.0f / timescale;
-                //ConsoleLog::GetSingleton()->Print("Time elapsed since activation: %f seconds", timeElapsed);
                 if (timeElapsed > g_maxTimeElapsed) {
                     return BSEventNotifyControl::kContinue;
                 }
@@ -45,16 +46,28 @@ namespace NoFollowerPushAfterDoors {
             const auto inSameCell = g_destinationCell && playerRef->GetParentCell() == g_destinationCell;
             const auto inSameWorldSpace = g_destinationWorldSpace && playerRef->GetWorldspace() == g_destinationWorldSpace;
             if (!inSameCell && !inSameWorldSpace) {
+                g_destinationCell = nullptr;
+                g_destinationWorldSpace = nullptr;
+                g_activationTime = FLT_MIN;
                 return BSEventNotifyControl::kContinue;
             }
-            const auto distance = playerRef->GetPosition().GetDistance(g_destinationPosition);
+            const auto playerPosition = playerRef->GetPosition();
+            const auto distance = playerPosition.GetDistance(g_destinationPosition);
             if (distance <= g_minDistance || distance >= g_maxDistance) {
+                g_destinationCell = nullptr;
+                g_destinationWorldSpace = nullptr;
+                g_activationTime = FLT_MIN;
                 return BSEventNotifyControl::kContinue;
             }
             playerRef->SetPosition(g_destinationPosition, true);
-            g_destinationCell = nullptr;
-            g_destinationWorldSpace = nullptr;
-            g_activationTime = FLT_MIN;
+            // auto load doors has 2 menu close events for some reason, so we do it for both.
+            if (g_menuCloseCount > 0 || !g_isAutoLoadDoor) {
+                g_destinationCell = nullptr;
+                g_destinationWorldSpace = nullptr;
+                g_activationTime = FLT_MIN;
+                g_isAutoLoadDoor = false;
+            }
+            g_menuCloseCount += 1;
             return BSEventNotifyControl::kContinue;
         }
     };
@@ -92,11 +105,13 @@ namespace NoFollowerPushAfterDoors {
             g_destinationPosition = teleportData->position;
             g_destinationCell = teleportDoor->GetParentCell();
             g_destinationWorldSpace = teleportDoor->GetWorldspace();
+            const auto doorForm = targetRef->GetBaseObject()->As<TESObjectDOOR>();
+            g_isAutoLoadDoor = doorForm && doorForm->flags.all(TESObjectDOOR::Flag::kAutomatic);
             auto calendar = Calendar::GetSingleton();
             if (calendar) {
                 g_activationTime = calendar->GetCurrentGameTime();
             }
-            //ConsoleLog::GetSingleton()->Print("Player position saved: (%f, %f, %f)", g_destinationPosition.x, g_destinationPosition.y, g_destinationPosition.z);
+            g_menuCloseCount = 0;
             return BSEventNotifyControl::kContinue;
         }
     };
@@ -117,6 +132,8 @@ namespace NoFollowerPushAfterDoors {
                 g_destinationCell = nullptr;
                 g_destinationWorldSpace = nullptr;
                 g_activationTime = FLT_MIN;
+                g_menuCloseCount = 0;
+                g_isAutoLoadDoor = false;
             }
         });
 
